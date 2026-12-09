@@ -3,13 +3,12 @@ package org.example;
 import org.example.dao.ContactoDAO;
 import org.example.modelo.Contacto;
 import org.example.utils.CSVUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * Ejecuta las historias de usuario de la agenda al arrancar la aplicación
@@ -24,7 +23,7 @@ import java.util.Optional;
 @Component
 public class AgendaRunner implements CommandLineRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(AgendaRunner.class);
+    private static final Logger logger = Logger.getLogger(AgendaRunner.class.getName());
 
     static final String ARCHIVO_CSV = "agenda.csv";
 
@@ -38,72 +37,72 @@ public class AgendaRunner implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        log.info("INICIANDO APLICACIÓN AGENDA");
+        logger.info("INICIANDO APLICACIÓN AGENDA");
 
         // Añadir contactos (o reutilizarlos si ya estaban de una ejecución anterior)
-        log.info("Guardando el contacto Pedro");
+        logger.info("Guardando el contacto Pedro");
         Optional<Contacto> pedro = guardarSiNoExiste(
                 new Contacto(null, "Pedro Garcia", "pedrito@correo.com", "666666666"));
 
-        log.info("Guardando el contacto Francisco");
+        logger.info("Guardando el contacto Francisco");
         Optional<Contacto> francisco = guardarSiNoExiste(
                 new Contacto(null, "Francisco Lopez", "francisko@correo.com", "777777777"));
 
         // Ver todos los contactos guardados
-        log.info("Mostrando todos los contactos");
+        logger.info("Mostrando todos los contactos");
         mostrar(contactoDAO.findAll());
 
         // Modificar los datos de un contacto y comprobarlo buscándolo por su ID
-        log.info("Actualizando teléfono de Pedro García");
+        logger.info("Actualizando teléfono de Pedro García");
         if (pedro.isPresent()) {
             Contacto pedroActualizado = pedro.get();
             pedroActualizado.setTelefono("666777666");
             contactoDAO.update(pedroActualizado);
             contactoDAO.findById(pedroActualizado.getId())
-                    .ifPresent(c -> log.info("Comprobado en la base de datos: {}", c));
+                    .ifPresent(c -> logger.info("Comprobado en la base de datos: " + c));
         } else {
-            log.warn("No se pudo actualizar: Pedro no está en la base de datos");
+            logger.warning("No se pudo actualizar: Pedro no está en la base de datos");
         }
 
         // Buscar contactos por nombre
-        log.info("Buscando contactos por nombre: Pedro");
+        logger.info("Buscando contactos por nombre: Pedro");
         mostrar(contactoDAO.findByNombre("Pedro"));
 
         // Eliminar un contacto
         if (francisco.isPresent()) {
-            log.info("Eliminando a Francisco Lopez");
+            logger.info("Eliminando a Francisco Lopez");
             contactoDAO.delete(francisco.get());
         }
         mostrar(contactoDAO.findAll());
 
         // Volcar todos los contactos a un archivo CSV (copia de seguridad)
-        log.info("Exportando contactos a '{}'", ARCHIVO_CSV);
+        logger.info("Exportando contactos a '" + ARCHIVO_CSV + "'");
         csvUtils.exportarCSV(contactoDAO.findAll(), ARCHIVO_CSV);
 
         // Simular una pérdida de datos para que la importación tenga algo que recuperar
         if (pedro.isPresent()) {
-            log.info("Simulando pérdida de datos: se elimina a Pedro de la base de datos");
+            logger.info("Simulando pérdida de datos: se elimina a Pedro de la base de datos");
             contactoDAO.delete(pedro.get());
         }
 
         // Leer contactos desde el CSV y cargar solo los que falten en la base de datos
-        log.info("Importando contactos desde '{}'", ARCHIVO_CSV);
+        logger.info("Importando contactos desde '" + ARCHIVO_CSV + "'");
         List<Contacto> importados = csvUtils.importarCSV(ARCHIVO_CSV);
         int restaurados = 0;
         for (Contacto contacto : importados) {
             if (contacto.getEmail() != null && contactoDAO.findByEmail(contacto.getEmail()).isPresent()) {
-                log.info("Se omite {}: ya está en la base de datos", contacto.getEmail());
+                logger.info("Se omite " + contacto.getEmail() + ": ya está en la base de datos");
             } else if (contactoDAO.save(contacto).isPresent()) {
                 restaurados++;
             }
         }
-        log.info("Contactos restaurados desde el CSV: {}", restaurados);
+        logger.info("Contactos restaurados desde el CSV: " + restaurados);
 
         // Mostrar todos los contactos
-        log.info("Todos los contactos de la base de datos");
+        logger.info("Todos los contactos de la base de datos");
         mostrar(contactoDAO.findAll());
 
-        log.info("APLICACIÓN FINALIZADA");
+        logger.info("APLICACIÓN FINALIZADA");
     }
 
     /**
@@ -113,7 +112,7 @@ public class AgendaRunner implements CommandLineRunner {
     private Optional<Contacto> guardarSiNoExiste(Contacto contacto) {
         Optional<Contacto> existente = contactoDAO.findByEmail(contacto.getEmail());
         if (existente.isPresent()) {
-            log.info("{} ya existía con ID {}: se reutiliza", contacto.getNombre(), existente.get().getId());
+            logger.info(contacto.getNombre() + " ya existía con ID " + existente.get().getId() + ": se reutiliza");
             return existente;
         }
         return contactoDAO.save(contacto);

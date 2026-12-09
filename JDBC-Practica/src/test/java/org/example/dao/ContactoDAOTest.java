@@ -5,8 +5,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,11 +24,14 @@ class ContactoDAOTest {
     private ContactoDAO dao;
 
     @Autowired
-    private JdbcTemplate jdbc;
+    private DataSource dataSource;
 
     @BeforeEach
-    void vaciarTabla() {
-        jdbc.update("DELETE FROM contactos");
+    void vaciarTabla() throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             Statement st = conn.createStatement()) {
+            st.executeUpdate("DELETE FROM contactos");
+        }
     }
 
     private Contacto nuevo(String nombre, String email) {

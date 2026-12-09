@@ -1,9 +1,9 @@
 # JDBC-GUIA · Agenda de contactos con Spring Boot, JDBC y MySQL
 
-Proyecto de práctica para aprender acceso a datos con **JDBC** sobre **MySQL**, usando **Spring Boot** y `JdbcTemplate`.
+Proyecto de práctica para aprender acceso a datos con **JDBC puro** sobre **MySQL**: `Connection`, `PreparedStatement`, `ResultSet` y try-with-resources, como en clase. **Spring Boot** solo crea la conexión (`DataSource`), ejecuta el script SQL y conecta las clases.
 La aplicación es una agenda de contactos de consola: crea la tabla, guarda, lista, actualiza, busca y elimina contactos, y los exporta e importa en CSV. El guion se puede ejecutar varias veces seguidas con el mismo resultado.
 
-> La versión anterior, con JDBC puro (`DataManager`, `Connection`, `PreparedStatement`), sigue disponible en el historial: commit [`0a37782`](https://github.com/Greylep/JDBC-GUIA/tree/0a37782).
+> La versión original sin Spring, con la clase `DataManager`, sigue disponible en el historial: commit [`0a37782`](https://github.com/Greylep/JDBC-GUIA/tree/0a37782).
 
 ## Contenido del repositorio
 
@@ -16,7 +16,7 @@ La aplicación es una agenda de contactos de consola: crea la tabla, guarda, lis
 ## Tecnologías
 
 - Java 21
-- Spring Boot 4.0.2 (`spring-boot-starter-jdbc`: `JdbcTemplate` y pool de conexiones HikariCP)
+- Spring Boot 4.0.2 (`spring-boot-starter-jdbc`: crea el `DataSource`, un pool de conexiones HikariCP). No se usa `JdbcTemplate`.
 - MySQL con el driver `mysql-connector-j`
 - Lombok
 - Apache Commons CSV 1.14.1
@@ -33,7 +33,7 @@ JDBC-Practica/
     │   ├── AgendaRunner.java      CommandLineRunner: ejecuta las historias de usuario
     │   ├── modelo/Contacto.java   Entidad (POJO con Lombok)
     │   ├── dao/DAO.java           Interfaz genérica CRUD
-    │   ├── dao/ContactoDAO.java   @Repository con JdbcTemplate
+    │   ├── dao/ContactoDAO.java   @Repository con JDBC puro (recibe el DataSource)
     │   └── utils/CSVUtils.java    @Component para exportar e importar CSV
     └── resources/
         ├── application.properties Conexión a MySQL
@@ -52,7 +52,7 @@ JDBC-Practica/
 1. `Main` arranca Spring Boot.
 2. Spring crea el `DataSource` (HikariCP) con los datos de `application.properties`. Si la base `agenda_db` no existe, la crea gracias a `createDatabaseIfNotExist=true`.
 3. Spring ejecuta `schema.sql` (`spring.sql.init.mode=always`) y crea la tabla `contactos` si no existe.
-4. Spring crea los beans `ContactoDAO` y `CSVUtils` y los inyecta en `AgendaRunner` por constructor.
+4. Spring crea `ContactoDAO` (pasándole el `DataSource`) y `CSVUtils`, y los inyecta en `AgendaRunner` por constructor. El DAO abre una conexión con `dataSource.getConnection()` en cada método y la cierra con try-with-resources.
 5. `AgendaRunner.run()` ejecuta las historias de usuario:
    1. Guarda a Pedro y a Francisco. Si ya existen de una ejecución anterior (mismo email), los reutiliza en lugar de chocar con el `UNIQUE`.
    2. Lista todos los contactos, cambia el teléfono de Pedro y lo comprueba con `findById`.
@@ -109,15 +109,19 @@ mvn test
 | `CSVUtilsTest` | Exportar e importar (con comas y comillas), celdas vacías como `null` y archivo inexistente |
 | `AgendaRunnerTest` | El guion deja la base de datos igual aunque se ejecute varias veces |
 
-## Del JDBC puro a Spring Boot
+## Del proyecto de clase a esta versión
 
-| JDBC puro (versión anterior) | Spring Boot (esta versión) |
+El código de acceso a datos es el mismo que en clase. Lo que cambia es quién crea la conexión y los objetos:
+
+| Proyecto de clase (sin Spring) | Esta versión (Spring Boot + JDBC puro) |
 |---|---|
 | `DataManager` crea un `MysqlDataSource` (Singleton) | Spring crea el `DataSource` (HikariCP) desde `application.properties` |
 | `DataManager.inicializarBaseDeDatos()` lee `data.sql` | Spring ejecuta `schema.sql` al arrancar |
-| `Connection`, `PreparedStatement`, `ResultSet` y try-with-resources | `JdbcTemplate` abre y cierra los recursos |
-| Método privado `mapper(ResultSet)` | `RowMapper<Contacto>` |
-| `SQLException` comprobada | `DataAccessException` no comprobada (por ejemplo, `DuplicateKeyException`) |
-| `new ContactoDAO(dataSource)` y `new CSVUtils()` en `main` | `@Repository` y `@Component`, inyectados por constructor |
+| `new ContactoDAO(DataManager.getDataSource())` | `@Repository`: Spring le pasa el `DataSource` por constructor |
+| `new CSVUtils()` | `@Component`, inyectado por constructor |
+| `Connection`, `PreparedStatement`, `ResultSet` y try-with-resources | Igual |
+| Método privado `mapper(ResultSet)` | Igual |
+| `catch (SQLException e)` y `Optional.empty()` | Igual |
+| `Logger` de `java.util.logging` | Igual |
 | Todo el flujo en `main` | `AgendaRunner` (`CommandLineRunner`) |
 | Sin tests | Tests con JUnit 5 sobre H2 en memoria |

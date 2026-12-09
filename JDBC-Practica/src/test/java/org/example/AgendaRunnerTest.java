@@ -7,8 +7,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,11 +32,14 @@ class AgendaRunnerTest {
     private ContactoDAO dao;
 
     @Autowired
-    private JdbcTemplate jdbc;
+    private DataSource dataSource;
 
     @BeforeEach
-    void vaciarTabla() {
-        jdbc.update("DELETE FROM contactos");
+    void vaciarTabla() throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+             Statement st = conn.createStatement()) {
+            st.executeUpdate("DELETE FROM contactos");
+        }
     }
 
     @AfterAll
