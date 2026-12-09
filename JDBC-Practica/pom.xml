@@ -21,7 +21,7 @@
     </properties>
 
     <dependencies>
-        <!-- JDBC con Spring: JdbcTemplate + pool de conexiones HikariCP -->
+        <!-- Crea el DataSource (pool de conexiones HikariCP) desde application.properties. El DAO usa JDBC puro -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-jdbc</artifactId>
