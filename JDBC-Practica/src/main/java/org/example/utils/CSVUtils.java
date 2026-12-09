@@ -5,6 +5,7 @@ import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.CSVRecord;
+import org.springframework.stereotype.Component;
 
 import java.io.*; // Usamos las clases de java.io (Reader/Writer)
 import java.nio.file.Files;
@@ -17,7 +18,9 @@ import java.util.logging.Logger;
 /**
  * Clase de utilidad para manejar la importación y exportación
  * de contactos desde y hacia archivos CSV.
+ * Es un bean de Spring (@Component) para poder inyectarlo.
  */
+@Component
 public class CSVUtils {
 
     private static final Logger logger = Logger.getLogger(CSVUtils.class.getName());
