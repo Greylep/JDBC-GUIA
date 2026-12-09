@@ -28,13 +28,15 @@ public class ContactoDAO implements DAO<Contacto> {
     private static final Logger log = LoggerFactory.getLogger(ContactoDAO.class);
 
     // --- CONSTANTES SQL ---
-    private static final String FIND_ALL = "SELECT * FROM contactos";
-    private static final String FIND_BY_ID = "SELECT * FROM contactos WHERE id = ?";
+    // Se nombran las columnas en lugar de usar SELECT *: si la tabla cambia, la consulta no.
+    private static final String COLUMNAS = "id, nombre, email, telefono";
+    private static final String FIND_ALL = "SELECT " + COLUMNAS + " FROM contactos";
+    private static final String FIND_BY_ID = FIND_ALL + " WHERE id = ?";
     private static final String SAVE = "INSERT INTO contactos (nombre, email, telefono) VALUES (?, ?, ?)";
     private static final String UPDATE = "UPDATE contactos SET nombre = ?, email = ?, telefono = ? WHERE id = ?";
     private static final String DELETE = "DELETE FROM contactos WHERE id = ?";
-    private static final String FIND_BY_NAME = "SELECT * FROM contactos WHERE nombre LIKE ?";
-    private static final String FIND_BY_EMAIL = "SELECT * FROM contactos WHERE email = ?";
+    private static final String FIND_BY_NAME = FIND_ALL + " WHERE nombre LIKE ?";
+    private static final String FIND_BY_EMAIL = FIND_ALL + " WHERE email = ?";
 
     /** Convierte una fila del ResultSet en un Contacto (sustituye al método mapper). */
     private static final RowMapper<Contacto> MAPPER = (rs, rowNum) -> new Contacto(
@@ -121,8 +123,9 @@ public class ContactoDAO implements DAO<Contacto> {
         return jdbc.query(FIND_BY_NAME, MAPPER, "%" + nombre + "%");
     }
 
-    public List<Contacto> findByEmail(String email) {
+    /** El email es UNIQUE, así que como mucho hay un contacto: se devuelve un Optional. */
+    public Optional<Contacto> findByEmail(String email) {
         log.info("Buscando contacto por email (exacto): {}", email);
-        return jdbc.query(FIND_BY_EMAIL, MAPPER, email);
+        return jdbc.query(FIND_BY_EMAIL, MAPPER, email).stream().findFirst();
     }
 }
